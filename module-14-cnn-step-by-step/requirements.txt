@@ -1,0 +1,5 @@
+tensorflow>=2.16,<2.20
+numpy>=1.26
+matplotlib>=3.8
+streamlit>=1.38
+pytest>=8.0
