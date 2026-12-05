@@ -4,6 +4,8 @@ A small convolutional network that classifies chest X-rays as normal or pneumoni
 
 > **Learning project, not a diagnostic tool.** Public, de-identified data only; no PHI.
 
+**Live demo:** https://ai-engineering-portfolio-peter.streamlit.app/
+
 ## Headline result (test split, threshold chosen on validation)
 Sensitivity 0.964, specificity 0.705, AUC 0.954. Full table, intervals and limitations: `docs/MODEL_CARD.md`.
 
@@ -16,7 +18,10 @@ Sensitivity 0.964, specificity 0.705, AUC 0.954. Full table, intervals and limit
 | Real training on PneumoniaMNIST | done (see MODEL_CARD.md) |
 | Grad-CAM + `explain.py` | done |
 | Streamlit `app.py`, `export_samples.py` | done (local test) |
-| Streamlit Cloud deployment | next |
+| Streamlit Cloud deployment | done |
+
+## Reproducibility
+`requirements.txt` pins `tensorflow==2.19.1` and `keras==3.14.1`. `export_samples.py` records the probabilities and library versions at export time, and the app shows a parity warning if its live output drifts from them.
 
 ## Structure
 ```
