@@ -1,0 +1,10 @@
+__pycache__/
+.pytest_cache/
+.idea/
+# MedMNIST downloads its .npz files here; do not commit them
+data/*.npz
+# smoke-test artifacts from `python train.py --synthetic`
+models/synthetic_smoke*
+# smoke-test figure
+docs/gradcam_examples_synthetic.png
+samples/test_samples_synthetic.npz

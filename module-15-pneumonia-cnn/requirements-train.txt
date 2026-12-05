@@ -1,0 +1,4 @@
+# Local development: runtime + dataset download + tests
+-r requirements.txt
+medmnist>=3.0   # also installs PyTorch, which is why it is kept out of requirements.txt
+pytest>=8.0
