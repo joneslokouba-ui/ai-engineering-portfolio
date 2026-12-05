@@ -1,5 +1,6 @@
 # Lean runtime set: what the deployed Streamlit app needs (no PyTorch via medmnist)
-tensorflow>=2.16,<2.20
+tensorflow==2.19.1
+keras==3.14.1
 numpy>=1.26
 scikit-learn>=1.4
 matplotlib>=3.8

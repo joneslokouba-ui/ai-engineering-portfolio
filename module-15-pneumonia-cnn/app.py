@@ -8,10 +8,11 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import keras
 import streamlit as st
 
 from src.gradcam import grad_cam, overlay
-from src.inference import decide, predict_one, prepare_upload
+from src.inference import decide, predict_one, prepare_upload, within_tolerance
 from src.metrics import wilson_interval
 
 ROOT = Path(__file__).resolve().parent
@@ -44,7 +45,7 @@ tab_predict, tab_perf, tab_about = st.tabs(["Predict", "Performance", "About and
 
 with tab_predict:
     source = st.radio("Image source", ["Test-set examples", "Upload an image"], horizontal=True)
-    image, truth = None, None
+    image, truth, stored_p = None, None, None
     if source == "Test-set examples":
         if not SAMPLES_PATH.exists():
             st.info("No sample file yet. Run `python export_samples.py` and commit `samples/test_samples.npz`.")
@@ -55,6 +56,7 @@ with tab_predict:
                                 format_func=lambda i: names[i])
             image = (s["images"][pick].astype(np.float32) / 255.0)[..., None]
             truth = "pneumonia" if int(s["labels"][pick]) == 1 else "normal"
+            stored_p = float(s["probs"][pick]) if "probs" in s.files else None
     else:
         st.caption("Processed in memory only and not saved. A photo that is not a chest X-ray gives a meaningless result.")
         up = st.file_uploader("JPEG or PNG", type=["jpg", "jpeg", "png"])
@@ -72,6 +74,9 @@ with tab_predict:
         (c3.warning if p >= thr else c3.success)(f"Model output: {decide(p, thr)}")
         if truth:
             c3.write(f"Actual label: **{truth}**")
+        if stored_p is not None and not within_tolerance(p, stored_p):
+            st.warning(f"Parity check: this environment gives {p:.3f}, but {stored_p:.3f} was recorded when the "
+                       "samples were exported. The runtime (library versions) may differ from the training machine.")
         st.caption("The heatmap is scaled to each image, so a diffuse glow does not mean disease. "
                    "It shows what influenced the score, not that the model found a lesion.")
 
@@ -101,5 +106,6 @@ with tab_about:
         "- Prevalence of pneumonia differs between the training and test splits, so precision would change elsewhere.\n"
         "- Grad-CAM is an explanation aid, not evidence of a located lesion. At 28x28 the last convolution "
         "layer is only 7x7, so heatmaps are coarse and tend to sit in the central chest.\n"
+        f"- Runtime: TensorFlow {tf.__version__}, Keras {keras.__version__}.\n"
         "- Full details: `docs/MODEL_CARD.md` and `docs/ADR-001-metrics-over-accuracy.md` in the repository."
     )

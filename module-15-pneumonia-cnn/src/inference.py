@@ -21,3 +21,8 @@ def predict_one(model: tf.keras.Model, image: np.ndarray) -> float:
 
 def decide(probability: float, threshold: float) -> str:
     return "pneumonia flagged" if probability >= threshold else "not flagged"
+
+
+def within_tolerance(live: float, stored: float, tol: float = 0.01) -> bool:
+    """True if a live prediction matches the value recorded when the samples were exported."""
+    return abs(float(live) - float(stored)) <= tol

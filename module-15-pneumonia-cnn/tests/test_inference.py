@@ -1,7 +1,7 @@
 import numpy as np
 import tensorflow as tf
 
-from src.inference import decide, predict_one, prepare_upload
+from src.inference import decide, predict_one, prepare_upload, within_tolerance
 from src.model import build_model
 
 
@@ -26,3 +26,8 @@ def test_decide_uses_threshold_inclusively():
     assert decide(0.2, 0.127) == "pneumonia flagged"
     assert decide(0.127, 0.127) == "pneumonia flagged"
     assert decide(0.1, 0.127) == "not flagged"
+
+
+def test_within_tolerance():
+    assert within_tolerance(0.986, 0.9865)
+    assert not within_tolerance(0.997, 0.986)
