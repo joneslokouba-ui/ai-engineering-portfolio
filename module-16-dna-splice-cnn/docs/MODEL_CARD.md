@@ -39,6 +39,11 @@ CNN per-class recall (95% Wilson interval): EI 0.902 (0.829 to 0.946), IE 0.762 
 
 **Reading this:** keeping position information moved the CNN from 0.82 to 0.96 on validation, which supports the hypothesis in ADR-003. Against the linear baseline the gain is small: about 0.017 macro-F1 and roughly five more correct sequences out of 451 test sequences. On a test set this size that is within the range chance alone could produce, so the fair summary is that the positional CNN matches or slightly exceeds a strong linear baseline, not that it clearly beats it. Both models agree with the idea that splice signals sit at fixed positions.
 
+## Explanation observations (from inspecting the app's plots)
+- **Logistic-regression weights:** the strongest weights sit where splice biology says they should. For donors (EI), G and then T immediately after the junction, with weaker A and G signals a few positions later, in line with the GTRAGT consensus. For acceptors (IE), A then G immediately before the junction, plus a fainter C/T-rich stretch upstream (the polypyrimidine tract). The N panel mirrors these (absence of AG before and GT after the junction pushes towards N).
+- **In-silico mutagenesis (one example, a correctly classified EI sequence, P=0.960):** sensitivity of the CNN is concentrated in the first two bases after the junction and around positions +5 and +6, with little elsewhere. One example is anecdotal, not a systematic average.
+- These patterns show that both models rely on the known signal positions on this benchmark. They do not show biological mechanism.
+
 ## Limitations
 - Small benchmark dataset (about 2,100 training sequences); related sequences from similar genes may sit on both sides of a random split, so scores may overstate performance on unseen genes.
 - The test split was seen once (first run) before the positional architecture was designed (ADR-003); the architecture itself was chosen on validation.

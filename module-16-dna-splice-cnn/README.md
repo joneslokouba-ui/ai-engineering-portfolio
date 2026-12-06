@@ -4,6 +4,8 @@ A 1D convolutional network that reads a 60-nucleotide DNA window and classifies 
 
 > **Learning project.** Public benchmark data. It does not predict or diagnose any genetic disorder.
 
+**Live demo:** https://ai-engineering-portfolioketurah.streamlit.app/
+
 ## Pipeline
 ```mermaid
 flowchart LR
@@ -23,7 +25,7 @@ flowchart LR
 | First real run (`pooled`): CNN 0.833 macro-F1 vs logistic regression 0.943 | done (see MODEL_CARD.md) |
 | Position-aware architecture, chosen on validation: test macro-F1 0.960 vs 0.943 for logistic regression | done (see MODEL_CARD.md) |
 | Explanation tools (LR position weights, in-silico mutagenesis), `export_artifacts.py`, `app.py` | done (local test) |
-| Run `export_artifacts.py`, inspect plots, deploy to Streamlit Cloud | next |
+| Run `export_artifacts.py`, inspect plots, deploy to Streamlit Cloud | done |
 
 ## Structure
 ```

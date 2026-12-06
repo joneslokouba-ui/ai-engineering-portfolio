@@ -89,8 +89,8 @@ with tab_cls:
         k = int(probs.argmax())
         st.code(seq[:JUNCTION] + " | " + seq[JUNCTION:], language=None)
         c1, c2 = st.columns([1, 2])
-        c1.metric("Model output", f"{CLASS_NAMES[k]}: {FULL[CLASS_NAMES[k]]}", f"{probs[k]:.3f} probability",
-                  delta_color="off")
+        c1.markdown(f"**Model output**\n\n### {CLASS_NAMES[k]}: {FULL[CLASS_NAMES[k]]}\n\n"
+                    f"Probability {probs[k]:.3f}")
         c1.dataframe(pd.DataFrame({"class": CLASS_NAMES, "probability": probs.round(3)}), hide_index=True)
         if truth:
             c1.write(f"Actual label: **{truth}**")
@@ -157,5 +157,5 @@ with tab_about:
         "- Explanations (weights, mutagenesis) show what influenced predictions, not biological mechanism.\n"
         f"- Runtime now: TensorFlow {tf.__version__}, Keras {keras.__version__}."
         + (f" Exported with: {info['env']}." if info.get("env") else "") + "\n"
-        "- Full details: `docs/MODEL_CARD.md` and the three ADRs in the repository."
+        "- Full details: `docs/MODEL_CARD.md` and the ADRs in the repository."
     )
