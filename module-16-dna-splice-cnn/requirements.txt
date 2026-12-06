@@ -1,0 +1,8 @@
+# Lean runtime set for the deployed app. Versions pinned after the Module 15 local/cloud mismatch.
+tensorflow==2.19.1
+keras==3.14.1
+numpy>=1.26
+pandas>=2.0
+scikit-learn>=1.4
+matplotlib>=3.8
+streamlit>=1.38
