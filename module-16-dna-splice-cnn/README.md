@@ -22,8 +22,8 @@ flowchart LR
 | 1D-CNN, baselines, `train.py` | done |
 | First real run (`pooled`): CNN 0.833 macro-F1 vs logistic regression 0.943 | done (see MODEL_CARD.md) |
 | Position-aware architecture, chosen on validation: test macro-F1 0.960 vs 0.943 for logistic regression | done (see MODEL_CARD.md) |
-| Motif analysis (baseline weights and in-silico mutagenesis) | next |
-| Streamlit app and deployment | planned |
+| Explanation tools (LR position weights, in-silico mutagenesis), `export_artifacts.py`, `app.py` | done (local test) |
+| Run `export_artifacts.py`, inspect plots, deploy to Streamlit Cloud | next |
 
 ## Structure
 ```
@@ -34,10 +34,13 @@ module-16-dna-splice-cnn/
 ├── conftest.py
 ├── .gitignore
 ├── train.py
+├── export_artifacts.py
+├── app.py
 ├── docs/
 │   ├── ADR-001-dataset-and-framing.md
 │   ├── ADR-002-evaluation-and-baselines.md
 │   ├── ADR-003-position-aware-architecture.md
+│   ├── ADR-004-explanation-methods.md
 │   └── MODEL_CARD.md
 ├── src/
 │   ├── __init__.py
@@ -45,18 +48,24 @@ module-16-dna-splice-cnn/
 │   ├── encoding.py
 │   ├── data.py
 │   ├── model.py
-│   └── metrics.py
+│   ├── metrics.py
+│   └── analysis.py
 ├── tests/
 │   ├── __init__.py
 │   ├── test_encoding.py
 │   ├── test_data.py
-│   └── test_model.py
+│   ├── test_model.py
+│   └── test_analysis.py
 ├── models/
 │   ├── .gitkeep
 │   ├── splice_cnn_v1.keras
 │   ├── splice_cnn_v1_metrics.json
 │   ├── splice_cnn.keras
-│   └── splice_cnn_metrics.json
+│   ├── splice_cnn_metrics.json
+│   └── lr_position_weights.npz
+├── samples/
+│   ├── test_sequences.csv
+│   └── export_info.json
 └── data/.gitkeep
 ```
 
@@ -67,5 +76,7 @@ pip install -r requirements-train.txt
 pytest
 python train.py --synthetic     # optional smoke test on fake DNA
 python train.py                 # downloads the UCI dataset on first run
+python export_artifacts.py      # saves the small files the app needs (examples, LR weights)
+streamlit run app.py
 ```
 If the download fails, save `splice.data` manually to `data/splice.data` (the error message gives the URL).

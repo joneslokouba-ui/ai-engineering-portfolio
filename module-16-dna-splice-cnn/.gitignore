@@ -5,3 +5,5 @@ __pycache__/
 data/splice.data
 # smoke-test artifacts from `python train.py --synthetic`
 models/synthetic_smoke*
+models/lr_position_weights_synthetic.npz
+samples/*_synthetic.*

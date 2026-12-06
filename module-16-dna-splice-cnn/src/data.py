@@ -66,8 +66,8 @@ def validate(df: pd.DataFrame) -> None:
         raise ValueError(f"Expected every sequence to have length {SEQ_LEN}, found {sorted(lengths)}.")
 
 
-def split_dataset(df: pd.DataFrame, cfg: TrainConfig = TrainConfig()):
-    """Stratified train/val/test split. Returns {'train'|'val'|'test': (x, y)} with x (N, L, 4)."""
+def split_indices(df: pd.DataFrame, cfg: TrainConfig = TrainConfig()):
+    """Stratified train/val/test row indices (same seed -> same split every time)."""
     y = df["label"].map({c: i for i, c in enumerate(CLASS_NAMES)}).to_numpy()
     idx = np.arange(len(df))
     train_idx, rest_idx = train_test_split(
@@ -75,9 +75,15 @@ def split_dataset(df: pd.DataFrame, cfg: TrainConfig = TrainConfig()):
     val_idx, test_idx = train_test_split(
         rest_idx, test_size=cfg.test_fraction / (cfg.val_fraction + cfg.test_fraction),
         stratify=y[rest_idx], random_state=cfg.seed)
+    return {"train": train_idx, "val": val_idx, "test": test_idx}
+
+
+def split_dataset(df: pd.DataFrame, cfg: TrainConfig = TrainConfig()):
+    """Stratified train/val/test split. Returns {'train'|'val'|'test': (x, y)} with x (N, L, 4)."""
+    y = df["label"].map({c: i for i, c in enumerate(CLASS_NAMES)}).to_numpy()
     seqs = df["seq"].to_numpy()
     return {name: (encode_batch(seqs[i]), y[i].astype(np.int32))
-            for name, i in (("train", train_idx), ("val", val_idx), ("test", test_idx))}
+            for name, i in split_indices(df, cfg).items()}
 
 
 def class_counts(y) -> dict[str, int]:

@@ -43,5 +43,6 @@ CNN per-class recall (95% Wilson interval): EI 0.902 (0.829 to 0.946), IE 0.762 
 - Small benchmark dataset (about 2,100 training sequences); related sequences from similar genes may sit on both sides of a random split, so scores may overstate performance on unseen genes.
 - The test split was seen once (first run) before the positional architecture was designed (ADR-003); the architecture itself was chosen on validation.
 - The CNN-versus-baseline gap is small and no significance test has been run.
+- Explanations (position weights, in-silico mutagenesis) show model sensitivity, not biological mechanism.
 - Window-level classification only; says nothing about whether a variant causes disease.
 - One seed, one split.
