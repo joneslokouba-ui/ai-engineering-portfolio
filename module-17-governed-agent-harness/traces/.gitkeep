@@ -1,0 +1,30 @@
+# Module 17: Governed Agent Harness
+
+A plain-Python agentic loop with code-level guardrails, built after the DeepLearning.AI short
+course *Agent Harness Engineering* (own implementation; the course SDK is not used).
+
+## Status
+
+| Part | State |
+|---|---|
+| Agentic loop, trace, LLM adapter (ADR-001) | built, unit-tested offline |
+| Guardrails: reject / redact / approval (ADR-002) | built, unit-tested |
+| Preference memory and history compaction | built, unit-tested |
+| Bastion data extract, SimPy and RAG tools | not yet (next session) |
+| Evaluation suite (repeated runs, adversarial tasks) | not yet (ADR-003) |
+| Streamlit app and deployment | not yet |
+
+`GroqClient` has not been run against the live API in this module yet; the tests use a scripted
+fake model.
+
+## Run the tests (Python 3.11)
+
+```
+pip install -r requirements.txt
+python -m pytest -q
+```
+
+Mark this folder as **Sources Root** in PyCharm. Copy `.env.example` to `.env` and add your key
+for live runs.
+
+See `docs/architecture.md` and `docs/adr/`.

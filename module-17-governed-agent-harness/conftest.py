@@ -1,0 +1,1 @@
+"""Puts this module folder on sys.path so `from src.harness...` resolves under pytest."""

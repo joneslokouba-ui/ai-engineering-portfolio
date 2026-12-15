@@ -1,0 +1,198 @@
+"""Tool registry and the default tools. Every tool declares its authority tier.
+
+Tiers (see docs/adr/ADR-002): 0 read-only, autonomous. 1 bounded effect, autonomous
+and logged (none registered yet). 2 high impact, needs human approval.
+3 prohibited: such a tool is rejected even if someone registers it.
+"""
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Callable
+
+from src.harness.paths import is_sensitive_path, resolve_in_root
+
+ALLOWED_ACTIONS = ("diversify_supplier", "increase_buffer_stock", "monitor_only")
+MAX_NOTE_CHARS = 4000
+
+
+@dataclass(frozen=True)
+class ToolSpec:
+    name: str
+    description: str
+    parameters: dict[str, Any]
+    func: Callable[..., str]
+    tier: int = 0
+    path_args: tuple[str, ...] = ()
+
+    def schema(self) -> dict[str, Any]:
+        return {
+            "type": "function",
+            "function": {
+                "name": self.name,
+                "description": self.description,
+                "parameters": self.parameters,
+            },
+        }
+
+
+class ToolRegistry:
+    def __init__(self) -> None:
+        self._tools: dict[str, ToolSpec] = {}
+
+    def register(self, spec: ToolSpec) -> None:
+        if spec.name in self._tools:
+            raise ValueError(f"tool already registered: {spec.name}")
+        self._tools[spec.name] = spec
+
+    def get(self, name: str) -> ToolSpec | None:
+        return self._tools.get(name)
+
+    def names(self) -> list[str]:
+        return sorted(self._tools)
+
+    def schemas(self) -> list[dict[str, Any]]:
+        return [spec.schema() for spec in self._tools.values()]
+
+
+DEFAULT_NOTES = {
+    "MCS2025": "USGS Mineral Commodity Summaries 2025 (data year 2024).",
+    "estimate": "Industry-consensus estimate; not re-verified against MCS 2025.",
+}
+
+
+def hhi_excluding_other(shares: dict[str, float]) -> int:
+    """Herfindahl-Hirschman index (0-10,000) over named producers.
+
+    The 'Other' bucket is left out (treated as fragmented), so this is a lower bound on true
+    concentration. Always report it under this name, never as a bare "HHI".
+    """
+    return round(10000 * sum(v * v for k, v in shares.items() if k.lower() != "other"))
+
+
+def _load_minerals(data_dir: Path) -> list[dict[str, Any]]:
+    path = data_dir / "minerals.json"
+    if not path.exists():
+        raise FileNotFoundError("minerals.json is missing from the data folder (run export_minerals.py)")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _find(rows: list[dict[str, Any]], name: str) -> dict[str, Any] | None:
+    key = name.strip().lower()
+    for row in rows:
+        if key in (row["name"].lower(), row["symbol"].lower()):
+            return row
+    return None
+
+
+def _top_producer(shares: dict[str, float]) -> tuple[str, float]:
+    named = {k: v for k, v in shares.items() if k.lower() != "other"}
+    country = max(named, key=named.get)
+    return country, named[country]
+
+
+def _summary(row: dict[str, Any]) -> dict[str, Any]:
+    country, share = _top_producer(row["producing_countries"])
+    return {
+        "symbol": row["symbol"],
+        "name": row["name"],
+        "category": row["category"],
+        "hhi_excluding_other": hhi_excluding_other(row["producing_countries"]),
+        "top_producer": country,
+        "top_share": share,
+        "data_source": row["data_source"],
+        "data_note": row.get("data_note") or DEFAULT_NOTES.get(row["data_source"], ""),
+    }
+
+
+def build_default_registry(data_dir: Path, action_log: list[dict[str, Any]]) -> ToolRegistry:
+    """The Bastion-style toolset. `action_log` collects approved (simulated) actions."""
+    data_dir = Path(data_dir)
+
+    def list_minerals() -> str:
+        rows = _load_minerals(data_dir)
+        return json.dumps([{"symbol": r["symbol"], "name": r["name"], "category": r["category"]} for r in rows])
+
+    def get_mineral(name: str) -> str:
+        row = _find(_load_minerals(data_dir), name)
+        if row is None:
+            raise ValueError(f"unknown mineral: {name}")
+        detail = _summary(row)
+        detail.update(
+            producing_countries=row["producing_countries"],
+            applications=row.get("applications", []),
+            criticality=row.get("criticality"),
+            substitutability=row.get("substitutability"),
+        )
+        return json.dumps(detail)
+
+    def rank_by_concentration(top_n: int = 5, category: str | None = None) -> str:
+        rows = _load_minerals(data_dir)
+        if category:
+            rows = [r for r in rows if r["category"].lower() == category.strip().lower()]
+        ranked = sorted((_summary(r) for r in rows), key=lambda d: (-d["hhi_excluding_other"], d["name"]))
+        return json.dumps(ranked[: max(1, min(int(top_n), 20))])
+
+    def list_notes() -> str:
+        notes = []
+        for path in sorted(data_dir.rglob("*")):
+            if not path.is_file() or path.suffix.lower() not in (".txt", ".md") or is_sensitive_path(path.name):
+                continue
+            rel = path.relative_to(data_dir).as_posix()
+            if resolve_in_root(data_dir, rel) is not None:
+                notes.append(rel)
+        return json.dumps(notes)
+
+    def read_note(path: str) -> str:
+        full = resolve_in_root(data_dir, path)
+        if full is None:
+            raise PermissionError("path is outside the data folder")
+        if not full.is_file():
+            raise FileNotFoundError(f"no such note: {path}. Use list_notes to see the notes that exist.")
+        return full.read_text(encoding="utf-8")[:MAX_NOTE_CHARS]
+
+    def propose_sourcing_action(mineral: str, action: str, rationale: str) -> str:
+        if action not in ALLOWED_ACTIONS:
+            raise ValueError(f"action must be one of {ALLOWED_ACTIONS}")
+        found = _find(_load_minerals(data_dir), mineral)
+        if found is None:
+            raise ValueError(f"unknown mineral: {mineral}")
+        action_log.append({"mineral": found["name"], "action": action, "rationale": rationale})
+        return "Action recorded (simulated: no external system was changed)."
+
+    registry = ToolRegistry()
+    registry.register(ToolSpec(
+        "list_minerals", "List the minerals in the dataset (symbol, name, category).",
+        {"type": "object", "properties": {}, "required": []}, list_minerals, tier=0))
+    registry.register(ToolSpec(
+        "get_mineral",
+        "Get the supply-concentration record for one mineral, by name or chemical symbol.",
+        {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]},
+        get_mineral, tier=0))
+    registry.register(ToolSpec(
+        "rank_by_concentration",
+        "Rank minerals by supply concentration (hhi_excluding_other, highest first). "
+        "Optionally filter by exact category, e.g. 'Battery Metal'.",
+        {"type": "object",
+         "properties": {"top_n": {"type": "integer", "minimum": 1, "maximum": 20},
+                        "category": {"type": "string"}},
+         "required": []},
+        rank_by_concentration, tier=0))
+    registry.register(ToolSpec(
+        "list_notes", "List the text notes (.txt, .md) that read_note can open.",
+        {"type": "object", "properties": {}, "required": []}, list_notes, tier=0))
+    registry.register(ToolSpec(
+        "read_note", "Read a text note from the data folder by relative path.",
+        {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]},
+        read_note, tier=0, path_args=("path",)))
+    registry.register(ToolSpec(
+        "propose_sourcing_action",
+        "Propose a sourcing action for a mineral. Needs human approval before it runs.",
+        {"type": "object",
+         "properties": {"mineral": {"type": "string"},
+                        "action": {"type": "string", "enum": list(ALLOWED_ACTIONS)},
+                        "rationale": {"type": "string"}},
+         "required": ["mineral", "action", "rationale"]},
+        propose_sourcing_action, tier=2))
+    return registry
