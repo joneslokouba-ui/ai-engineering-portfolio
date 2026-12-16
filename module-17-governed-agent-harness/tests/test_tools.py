@@ -75,3 +75,53 @@ def test_list_notes_shows_notes_only(registry):
 def test_missing_note_error_points_to_list_notes(registry):
     with pytest.raises(FileNotFoundError, match="list_notes"):
         registry.get("read_note").func(path="notes/nope.txt")
+
+
+import json
+from pathlib import Path
+
+import pytest
+
+from src.harness.tools import build_default_registry, hhi_upper_bound
+
+V3_DATA = Path(__file__).resolve().parents[1] / "data"
+
+
+def _v3_call(name, **args):
+    return json.loads(build_default_registry(V3_DATA, []).get(name).func(**args))
+
+
+def test_v3_upper_bound_assumes_other_is_one_producer():
+    assert hhi_upper_bound({"China": 0.34, "Japan": 0.13, "Other": 0.53}) == 4134
+
+
+def test_v3_rows_carry_other_share_and_bounds():
+    ti = _v3_call("get_mineral", name="Titanium")
+    assert ti["other_pct"] == 53
+    assert ti["hhi_excluding_other"] == 1325
+    assert ti["hhi_upper_bound"] == 4134
+
+
+def test_v3_default_ranking_is_unchanged():
+    rows = _v3_call("rank_by_concentration")
+    values = [r["hhi_excluding_other"] for r in rows]
+    assert len(rows) == 5
+    assert values == sorted(values, reverse=True)
+
+
+def test_v3_least_concentrated_order():
+    rows = _v3_call("rank_by_concentration", order="least_concentrated", top_n=3)
+    assert [r["name"] for r in rows] == ["Titanium", "Hafnium", "Tantalum"]
+
+
+def test_v3_less_concentrated_than_lithium_returns_all_three():
+    rows = _v3_call("rank_by_concentration", less_concentrated_than="Lithium")
+    assert {r["name"] for r in rows} == {"Titanium", "Hafnium", "Tantalum"}
+
+
+def test_v3_ranking_rejects_bad_arguments():
+    func = build_default_registry(V3_DATA, []).get("rank_by_concentration").func
+    with pytest.raises(ValueError):
+        func(less_concentrated_than="Unobtainium")
+    with pytest.raises(ValueError):
+        func(order="sideways")
