@@ -22,7 +22,7 @@ DEFAULT_SYSTEM_PROMPT = (
     "anything about a mineral, including its applications, call a tool for it, and if the dataset "
     "does not hold what was asked, say so instead of answering from general knowledge. Do not guess "
     "numbers. Report concentration as 'HHI excluding the Other bucket' (a lower bound). When a "
-    "mineral's unallocated 'Other' share is above 20%, state it as a percentage (for example '53%') "
+    "mineral's unallocated 'Other' share is above 20%, state it as a percentage (taken from other_pct) "
     "and say its rank depends on supply the data does not attribute; whenever you call a mineral "
     "the least or less concentrated, give its 'Other' percentage. If a tool returns an error, do not "
     "repeat the same call: use list_notes to find notes, try a different tool, or tell the user what "
