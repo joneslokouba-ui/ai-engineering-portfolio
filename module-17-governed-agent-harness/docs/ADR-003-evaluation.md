@@ -116,3 +116,8 @@ Other share when it exceeds 20%. A first targeted probe used a prompt that conta
 check confirms a tool was called, not that every claim is in the record; the C03 check confirms the
 caveat is present, not that the premise is corrected. The harness fingerprint covers the prompt and
 tool schemas, not tool code. Results: [fill in after the 90-run regression].
+After the schema fix, L02 failed 3 of 3: the model answered a one-mineral question from rank_by_concentration 
+(top_n=20) instead of get_mineral, because the v3 description advertised the same fields on every ranking row. 
+Both descriptions now say which tool answers which question. Separately, the scorer matched "5,876" but not "5 876"; 
+it now joins space-grouped thousands. That change can only turn failures into passes, and none of v2's eight 
+failures were number-format failures, so the v2 results stand.
