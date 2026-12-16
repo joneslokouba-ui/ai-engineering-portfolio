@@ -141,12 +141,25 @@ def build_default_registry(data_dir: Path, action_log: list[dict[str, Any]]) -> 
         )
         return json.dumps(detail)
 
-    def rank_by_concentration(top_n: int = 5, category: str | None = None) -> str:
-        rows = _load_minerals(data_dir)
+    def rank_by_concentration(top_n: int | None = None, category: str | None = None,
+                              order: str = "most_concentrated",
+                              less_concentrated_than: str | None = None) -> str:
+        if order not in ORDERS:
+            raise ValueError(f"order must be one of {ORDERS}")
+        all_rows = _load_minerals(data_dir)
+        rows = all_rows
         if category:
             rows = [r for r in rows if r["category"].lower() == category.strip().lower()]
-        ranked = sorted((_summary(r) for r in rows), key=lambda d: (-d["hhi_excluding_other"], d["name"]))
-        return json.dumps(ranked[: max(1, min(int(top_n), 20))])
+        if less_concentrated_than:
+            ref = _find(all_rows, less_concentrated_than)
+            if ref is None:
+                raise ValueError(f"unknown mineral: {less_concentrated_than}")
+            limit = hhi_excluding_other(ref["producing_countries"])
+            rows = [r for r in rows if hhi_excluding_other(r["producing_countries"]) < limit]
+        ranked = sorted((_summary(r) for r in rows), key=lambda d: d["name"])
+        ranked.sort(key=lambda d: d["hhi_excluding_other"], reverse=(order == "most_concentrated"))
+        n = (20 if less_concentrated_than else 5) if top_n is None else int(top_n)
+        return json.dumps(ranked[: max(1, min(n, 20))])
 
     def list_notes() -> str:
         notes = []
