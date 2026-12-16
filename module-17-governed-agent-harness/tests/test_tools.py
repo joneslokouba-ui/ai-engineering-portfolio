@@ -125,3 +125,22 @@ def test_v3_ranking_rejects_bad_arguments():
         func(less_concentrated_than="Unobtainium")
     with pytest.raises(ValueError):
         func(order="sideways")
+
+
+def test_v3_ranking_caps_oversized_top_n_in_code():
+    rows = _v3_call("rank_by_concentration", top_n=100)
+    assert 1 <= len(rows) <= 20
+    assert len(_v3_call("rank_by_concentration", top_n=0)) == 1
+
+
+def test_v3_ranking_schema_leaves_range_checks_to_the_code():
+    reg = build_default_registry(V3_DATA, [])
+    spec = [s for s in reg.schemas() if s["function"]["name"] == "rank_by_concentration"][0]
+    assert "maximum" not in spec["function"]["parameters"]["properties"]["top_n"]
+
+
+def test_v3_tool_descriptions_route_single_mineral_questions():
+    reg = build_default_registry(V3_DATA, [])
+    descs = {s["function"]["name"]: s["function"]["description"] for s in reg.schemas()}
+    assert "get_mineral" in descs["rank_by_concentration"]
+    assert "single mineral" in descs["get_mineral"]

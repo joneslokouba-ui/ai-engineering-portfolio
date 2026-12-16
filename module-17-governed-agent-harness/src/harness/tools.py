@@ -195,7 +195,7 @@ def build_default_registry(data_dir: Path, action_log: list[dict[str, Any]]) -> 
     registry.register(ToolSpec(
         "get_mineral",
         "Get the full record for one mineral by name or chemical symbol: concentration, producing "
-        "countries, applications, criticality and substitutability.",
+        "countries, applications, criticality and substitutability. Use this for any question about a single mineral, including its HHI.",
         {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]},
         get_mineral, tier=0))
     registry.register(ToolSpec(
@@ -205,7 +205,7 @@ def build_default_registry(data_dir: Path, action_log: list[dict[str, Any]]) -> 
         "hhi_upper_bound (the index if all of 'Other' were one producer). Default order is most "
         "concentrated first; use order='least_concentrated' for the reverse, and "
         "less_concentrated_than='<mineral>' to list every mineral below that mineral's "
-        "hhi_excluding_other. Optionally filter by exact category, e.g. 'Battery Metal'.",
+        "hhi_excluding_other. Optionally filter by exact category, e.g. 'Battery Metal'. For the figures of one mineral use get_mineral instead; use this tool to compare or rank several minerals.",
         {"type": "object",
          "properties": {"top_n": {"type": "integer", "description": "Rows to return, 1 to 20; larger values are capped at 20."},
                         "category": {"type": "string"},
