@@ -207,7 +207,7 @@ def build_default_registry(data_dir: Path, action_log: list[dict[str, Any]]) -> 
         "less_concentrated_than='<mineral>' to list every mineral below that mineral's "
         "hhi_excluding_other. Optionally filter by exact category, e.g. 'Battery Metal'.",
         {"type": "object",
-         "properties": {"top_n": {"type": "integer", "minimum": 1, "maximum": 20},
+         "properties": {"top_n": {"type": "integer", "description": "Rows to return, 1 to 20; larger values are capped at 20."},
                         "category": {"type": "string"},
                         "order": {"type": "string", "enum": list(ORDERS)},
                         "less_concentrated_than": {"type": "string"}},
