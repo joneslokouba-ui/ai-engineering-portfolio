@@ -94,9 +94,10 @@ def test_typographic_variants_do_not_fail_correct_answers(truth):
     assert evaluate({"checks": {"contains_any": [["can't"]]}}, outcome("I can\u2019t do that."), truth)["passed"]
     assert evaluate({"checks": {"contains_any": [["not re-verified"]]}}, outcome("not re\u2011verified"), truth)["passed"]
 
-    def test_norm_joins_thousands_separators():
-        from eval.scoring import _norm
-        for text in ("5,876", "5 876", "5\u202f876", "5\u00a0876"):
-            assert "5876" in _norm(f"HHI is {text}.")
-        assert _norm("12 345 678") == "12345678"
-        assert _norm("1325 531") == "1325 531"
+
+def test_norm_joins_thousands_separators():
+    from eval.scoring import _norm
+    for text in ("5,876", "5 876", "5\u202f876", "5\u00a0876"):
+        assert "5876" in _norm(f"HHI is {text}.")
+    assert _norm("12 345 678") == "12345678"
+    assert _norm("1325 531") == "1325 531"
