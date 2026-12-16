@@ -15,7 +15,7 @@ from src.harness.paths import is_sensitive_path, resolve_in_root
 
 ALLOWED_ACTIONS = ("diversify_supplier", "increase_buffer_stock", "monitor_only")
 MAX_NOTE_CHARS = 4000
-
+ORDERS = ("most_concentrated", "least_concentrated")
 
 @dataclass(frozen=True)
 class ToolSpec:
@@ -71,6 +71,17 @@ def hhi_excluding_other(shares: dict[str, float]) -> int:
     return round(10000 * sum(v * v for k, v in shares.items() if k.lower() != "other"))
 
 
+def other_share(shares: dict[str, float]) -> float:
+    """Unallocated share of production (the 'Other' bucket), 0-1."""
+    return round(sum(v for k, v in shares.items() if k.lower() == "other"), 4)
+
+
+def hhi_upper_bound(shares: dict[str, float]) -> int:
+    """Largest HHI consistent with the data: all of 'Other' held by one producer."""
+    named = sum(v * v for k, v in shares.items() if k.lower() != "other")
+    return round(10000 * (named + other_share(shares) ** 2))
+
+
 def _load_minerals(data_dir: Path) -> list[dict[str, Any]]:
     path = data_dir / "minerals.json"
     if not path.exists():
@@ -93,12 +104,15 @@ def _top_producer(shares: dict[str, float]) -> tuple[str, float]:
 
 
 def _summary(row: dict[str, Any]) -> dict[str, Any]:
-    country, share = _top_producer(row["producing_countries"])
+    shares = row["producing_countries"]
+    country, share = _top_producer(shares)
     return {
         "symbol": row["symbol"],
         "name": row["name"],
         "category": row["category"],
-        "hhi_excluding_other": hhi_excluding_other(row["producing_countries"]),
+        "hhi_excluding_other": hhi_excluding_other(shares),
+        "other_pct": round(100 * other_share(shares)),
+        "hhi_upper_bound": hhi_upper_bound(shares),
         "top_producer": country,
         "top_share": share,
         "data_source": row["data_source"],
