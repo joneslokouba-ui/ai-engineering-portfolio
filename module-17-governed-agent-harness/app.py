@@ -174,7 +174,7 @@ with tab_data:
                    "'estimate' rows were not re-verified against USGS MCS 2025.")
 
 with tab_about:
-    for path in [DOCS / "architecture.md", *sorted((DOCS / "adr").glob("*.md"))]:
+    for path in [DOCS / "architecture.md", *sorted(DOCS.glob("ADR-*.md"))]:
         if path.exists():
             with st.expander(path.name):
                 st.markdown(path.read_text(encoding="utf-8"))
