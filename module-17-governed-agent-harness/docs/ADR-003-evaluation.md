@@ -105,3 +105,14 @@ in the tool design, not only the model. Version-3 candidate: add the unallocated
 ranking output. Not applied yet, so that version 2 can finish unmixed.
 `--summarize` and `--compare` now recompute from the records, so older files (written before error
 handling existed) are read correctly.
+
+### v3: grounded ranking (DRAFT, regression in progress)
+Failures in v2: L04 answered from general knowledge, C03 gave a confident "yes" without the 53%
+unallocated share, R03 dropped tantalum from a list it had in context. Changes: (1) every mineral
+row now carries other_pct and an HHI upper bound; (2) the ranking tool filters and orders in code
+(less_concentrated_than, order); (3) the system prompt asks for tool-grounded answers and for the
+Other share when it exceeds 20%. A first targeted probe used a prompt that contained a literal value
+('53%') that coincided with a check; it was discarded and the example removed. Limits: the L04
+check confirms a tool was called, not that every claim is in the record; the C03 check confirms the
+caveat is present, not that the premise is corrected. The harness fingerprint covers the prompt and
+tool schemas, not tool code. Results: [fill in after the 90-run regression].
