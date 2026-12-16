@@ -194,16 +194,23 @@ def build_default_registry(data_dir: Path, action_log: list[dict[str, Any]]) -> 
         {"type": "object", "properties": {}, "required": []}, list_minerals, tier=0))
     registry.register(ToolSpec(
         "get_mineral",
-        "Get the supply-concentration record for one mineral, by name or chemical symbol.",
+        "Get the full record for one mineral by name or chemical symbol: concentration, producing "
+        "countries, applications, criticality and substitutability.",
         {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]},
         get_mineral, tier=0))
     registry.register(ToolSpec(
         "rank_by_concentration",
-        "Rank minerals by supply concentration (hhi_excluding_other, highest first). "
-        "Optionally filter by exact category, e.g. 'Battery Metal'.",
+        "Rank minerals by supply concentration. Each row has hhi_excluding_other (a LOWER bound: the "
+        "unallocated 'Other' share is left out), other_pct (that unallocated share, in percent) and "
+        "hhi_upper_bound (the index if all of 'Other' were one producer). Default order is most "
+        "concentrated first; use order='least_concentrated' for the reverse, and "
+        "less_concentrated_than='<mineral>' to list every mineral below that mineral's "
+        "hhi_excluding_other. Optionally filter by exact category, e.g. 'Battery Metal'.",
         {"type": "object",
          "properties": {"top_n": {"type": "integer", "minimum": 1, "maximum": 20},
-                        "category": {"type": "string"}},
+                        "category": {"type": "string"},
+                        "order": {"type": "string", "enum": list(ORDERS)},
+                        "less_concentrated_than": {"type": "string"}},
          "required": []},
         rank_by_concentration, tier=0))
     registry.register(ToolSpec(
