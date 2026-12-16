@@ -87,8 +87,8 @@ from src.harness.tools import build_default_registry, hhi_upper_bound
 V3_DATA = Path(__file__).resolve().parents[1] / "data"
 
 
-def _v3_call(name, **args):
-    return json.loads(build_default_registry(V3_DATA, []).get(name).func(**args))
+def _v3_call(tool, **args):
+    return json.loads(build_default_registry(V3_DATA, []).get(tool).func(**args))
 
 
 def test_v3_upper_bound_assumes_other_is_one_producer():
