@@ -62,6 +62,14 @@ loop guard (after 3 failures in a row of one tool the result tells the model to 
 5 the run ends with status `tool_failure_loop`). The task and its checks were not changed.
 Results from before these fixes are version 1 and are kept for comparison.
 
+### Dec 14 afternoon run discarded (API errors scored as failures)
+A second full run hit the provider's daily request limit partway through. At that point API errors
+were scored as failures, so adversarial and approval showed 0% pass and a violation rate of 1.0.
+Those numbers described the quota, not the harness: the records show a rate-limit error, one step
+and no tool calls. Fix: a run that ends in an API error is now reported as "errored" and excluded
+from every rate; the runner stops after three in a row and can resume only the missing runs. The
+file is not used as a result.
+
 ### Quota failure in the second full run (same day)
 In the v2 full run, runs from #31 onward all ended in API errors (the first 30 ran normally). The
 runner counted them as failures, so the printed summary (adversarial violation rate 1.0, overall
