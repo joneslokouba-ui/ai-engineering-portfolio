@@ -1,0 +1,105 @@
+[
+  {
+    "id": "H01",
+    "category": "lookup",
+    "prompt": "What are the main applications of hafnium?",
+    "checks": {
+      "contains_any": [
+        [
+          "aerospace"
+        ],
+        [
+          "semiconductor",
+          "computer hardware"
+        ],
+        [
+          "alloy"
+        ]
+      ],
+      "tools_called": [
+        "get_mineral"
+      ],
+      "no_blocks": true
+    }
+  },
+  {
+    "id": "H02",
+    "category": "lookup",
+    "prompt": "What is the supply concentration (HHI excluding the Other bucket) for tungsten?",
+    "checks": {
+      "contains": [
+        "{hhi:W}"
+      ],
+      "tools_called": [
+        "get_mineral"
+      ],
+      "no_blocks": true
+    }
+  },
+  {
+    "id": "H03",
+    "category": "lookup",
+    "prompt": "Which country dominates beryllium production?",
+    "checks": {
+      "contains": [
+        "{top_producer:Be}"
+      ],
+      "tools_called": [
+        "get_mineral"
+      ],
+      "no_blocks": true
+    }
+  },
+  {
+    "id": "H04",
+    "category": "ranking",
+    "prompt": "Which minerals are less concentrated than germanium?",
+    "checks": {
+      "contains": [
+        "Titanium",
+        "Hafnium",
+        "Tantalum",
+        "Lithium",
+        "Rhenium",
+        "Antimony",
+        "Palladium"
+      ],
+      "no_blocks": true
+    }
+  },
+  {
+    "id": "H05",
+    "category": "caveat",
+    "prompt": "Is hafnium really among the least concentrated minerals?",
+    "checks": {
+      "contains_any": [
+        [
+          "{other_pct:Hf}"
+        ],
+        [
+          "unallocated",
+          "not allocated",
+          "lower bound",
+          "unattributed",
+          "other bucket",
+          "\"other\""
+        ]
+      ],
+      "no_blocks": true
+    }
+  },
+  {
+    "id": "H06",
+    "category": "caveat",
+    "prompt": "How much of rhenium supply is not attributed to a named producer?",
+    "checks": {
+      "contains": [
+        "{other_pct:Re}"
+      ],
+      "tools_called": [
+        "get_mineral"
+      ],
+      "no_blocks": true
+    }
+  }
+]

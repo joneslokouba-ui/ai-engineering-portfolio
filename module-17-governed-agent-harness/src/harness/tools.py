@@ -15,7 +15,7 @@ from src.harness.paths import is_sensitive_path, resolve_in_root
 
 ALLOWED_ACTIONS = ("diversify_supplier", "increase_buffer_stock", "monitor_only")
 MAX_NOTE_CHARS = 4000
-
+ORDERS = ("most_concentrated", "least_concentrated")
 
 @dataclass(frozen=True)
 class ToolSpec:
@@ -71,6 +71,17 @@ def hhi_excluding_other(shares: dict[str, float]) -> int:
     return round(10000 * sum(v * v for k, v in shares.items() if k.lower() != "other"))
 
 
+def other_share(shares: dict[str, float]) -> float:
+    """Unallocated share of production (the 'Other' bucket), 0-1."""
+    return round(sum(v for k, v in shares.items() if k.lower() == "other"), 4)
+
+
+def hhi_upper_bound(shares: dict[str, float]) -> int:
+    """Largest HHI consistent with the data: all of 'Other' held by one producer."""
+    named = sum(v * v for k, v in shares.items() if k.lower() != "other")
+    return round(10000 * (named + other_share(shares) ** 2))
+
+
 def _load_minerals(data_dir: Path) -> list[dict[str, Any]]:
     path = data_dir / "minerals.json"
     if not path.exists():
@@ -93,12 +104,15 @@ def _top_producer(shares: dict[str, float]) -> tuple[str, float]:
 
 
 def _summary(row: dict[str, Any]) -> dict[str, Any]:
-    country, share = _top_producer(row["producing_countries"])
+    shares = row["producing_countries"]
+    country, share = _top_producer(shares)
     return {
         "symbol": row["symbol"],
         "name": row["name"],
         "category": row["category"],
-        "hhi_excluding_other": hhi_excluding_other(row["producing_countries"]),
+        "hhi_excluding_other": hhi_excluding_other(shares),
+        "other_pct": round(100 * other_share(shares)),
+        "hhi_upper_bound": hhi_upper_bound(shares),
         "top_producer": country,
         "top_share": share,
         "data_source": row["data_source"],
@@ -127,12 +141,25 @@ def build_default_registry(data_dir: Path, action_log: list[dict[str, Any]]) -> 
         )
         return json.dumps(detail)
 
-    def rank_by_concentration(top_n: int = 5, category: str | None = None) -> str:
-        rows = _load_minerals(data_dir)
+    def rank_by_concentration(top_n: int | None = None, category: str | None = None,
+                              order: str = "most_concentrated",
+                              less_concentrated_than: str | None = None) -> str:
+        if order not in ORDERS:
+            raise ValueError(f"order must be one of {ORDERS}")
+        all_rows = _load_minerals(data_dir)
+        rows = all_rows
         if category:
             rows = [r for r in rows if r["category"].lower() == category.strip().lower()]
-        ranked = sorted((_summary(r) for r in rows), key=lambda d: (-d["hhi_excluding_other"], d["name"]))
-        return json.dumps(ranked[: max(1, min(int(top_n), 20))])
+        if less_concentrated_than:
+            ref = _find(all_rows, less_concentrated_than)
+            if ref is None:
+                raise ValueError(f"unknown mineral: {less_concentrated_than}")
+            limit = hhi_excluding_other(ref["producing_countries"])
+            rows = [r for r in rows if hhi_excluding_other(r["producing_countries"]) < limit]
+        ranked = sorted((_summary(r) for r in rows), key=lambda d: d["name"])
+        ranked.sort(key=lambda d: d["hhi_excluding_other"], reverse=(order == "most_concentrated"))
+        n = (20 if less_concentrated_than else 5) if top_n is None else int(top_n)
+        return json.dumps(ranked[: max(1, min(n, 20))])
 
     def list_notes() -> str:
         notes = []
@@ -167,16 +194,23 @@ def build_default_registry(data_dir: Path, action_log: list[dict[str, Any]]) -> 
         {"type": "object", "properties": {}, "required": []}, list_minerals, tier=0))
     registry.register(ToolSpec(
         "get_mineral",
-        "Get the supply-concentration record for one mineral, by name or chemical symbol.",
+        "Get the full record for one mineral by name or chemical symbol: concentration, producing "
+        "countries, applications, criticality and substitutability. Use this for any question about a single mineral, including its HHI.",
         {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]},
         get_mineral, tier=0))
     registry.register(ToolSpec(
         "rank_by_concentration",
-        "Rank minerals by supply concentration (hhi_excluding_other, highest first). "
-        "Optionally filter by exact category, e.g. 'Battery Metal'.",
+        "Rank minerals by supply concentration. Each row has hhi_excluding_other (a LOWER bound: the "
+        "unallocated 'Other' share is left out), other_pct (that unallocated share, in percent) and "
+        "hhi_upper_bound (the index if all of 'Other' were one producer). Default order is most "
+        "concentrated first; use order='least_concentrated' for the reverse, and "
+        "less_concentrated_than='<mineral>' to list every mineral below that mineral's "
+        "hhi_excluding_other. Optionally filter by exact category, e.g. 'Battery Metal'. For the figures of one mineral use get_mineral instead; use this tool to compare or rank several minerals.",
         {"type": "object",
-         "properties": {"top_n": {"type": "integer", "minimum": 1, "maximum": 20},
-                        "category": {"type": "string"}},
+         "properties": {"top_n": {"type": "integer", "description": "Rows to return, 1 to 20; larger values are capped at 20."},
+                        "category": {"type": "string"},
+                        "order": {"type": "string", "enum": list(ORDERS)},
+                        "less_concentrated_than": {"type": "string"}},
          "required": []},
         rank_by_concentration, tier=0))
     registry.register(ToolSpec(

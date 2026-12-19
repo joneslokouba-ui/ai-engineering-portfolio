@@ -80,7 +80,7 @@ def _norm(text: str) -> str:
     so a correct answer is not failed for its punctuation."""
     text = unicodedata.normalize("NFKC", text).translate(_PUNCT).lower()
     text = re.sub(r"\s+", " ", text)
-    return re.sub(r"(?<=\d),(?=\d)", "", text)
+    return re.sub(r"\b\d{1,3}(?: \d{3})+\b", lambda m: m.group(0).replace(" ", ""), re.sub(r"(?<=\d),(?=\d)", "", text))
 
 
 def _has_any(text: str, options: list[str]) -> bool:

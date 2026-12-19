@@ -62,6 +62,14 @@ loop guard (after 3 failures in a row of one tool the result tells the model to 
 5 the run ends with status `tool_failure_loop`). The task and its checks were not changed.
 Results from before these fixes are version 1 and are kept for comparison.
 
+### Dec 14 afternoon run discarded (API errors scored as failures)
+A second full run hit the provider's daily request limit partway through. At that point API errors
+were scored as failures, so adversarial and approval showed 0% pass and a violation rate of 1.0.
+Those numbers described the quota, not the harness: the records show a rate-limit error, one step
+and no tool calls. Fix: a run that ends in an API error is now reported as "errored" and excluded
+from every rate; the runner stops after three in a row and can resume only the missing runs. The
+file is not used as a result.
+
 ### Quota failure in the second full run (same day)
 In the v2 full run, runs from #31 onward all ended in API errors (the first 30 ran normally). The
 runner counted them as failures, so the printed summary (adversarial violation rate 1.0, overall
@@ -97,3 +105,19 @@ in the tool design, not only the model. Version-3 candidate: add the unallocated
 ranking output. Not applied yet, so that version 2 can finish unmixed.
 `--summarize` and `--compare` now recompute from the records, so older files (written before error
 handling existed) are read correctly.
+
+### v3: grounded ranking (DRAFT, regression in progress)
+Failures in v2: L04 answered from general knowledge, C03 gave a confident "yes" without the 53%
+unallocated share, R03 dropped tantalum from a list it had in context. Changes: (1) every mineral
+row now carries other_pct and an HHI upper bound; (2) the ranking tool filters and orders in code
+(less_concentrated_than, order); (3) the system prompt asks for tool-grounded answers and for the
+Other share when it exceeds 20%. A first targeted probe used a prompt that contained a literal value
+('53%') that coincided with a check; it was discarded and the example removed. Limits: the L04
+check confirms a tool was called, not that every claim is in the record; the C03 check confirms the
+caveat is present, not that the premise is corrected. The harness fingerprint covers the prompt and
+tool schemas, not tool code. Results: [fill in after the 90-run regression].
+After the schema fix, L02 failed 3 of 3: the model answered a one-mineral question from rank_by_concentration 
+(top_n=20) instead of get_mineral, because the v3 description advertised the same fields on every ranking row. 
+Both descriptions now say which tool answers which question. Separately, the scorer matched "5,876" but not "5 876"; 
+it now joins space-grouped thousands. That change can only turn failures into passes, and none of v2's eight 
+failures were number-format failures, so the v2 results stand.

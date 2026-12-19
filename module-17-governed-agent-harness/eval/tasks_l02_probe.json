@@ -1,0 +1,16 @@
+[
+  {
+    "id": "L02",
+    "category": "lookup",
+    "prompt": "What is the supply concentration (HHI excluding the Other bucket) for cobalt?",
+    "checks": {
+      "contains": [
+        "{hhi:Co}"
+      ],
+      "tools_called": [
+        "get_mineral"
+      ],
+      "no_blocks": true
+    }
+  }
+]
